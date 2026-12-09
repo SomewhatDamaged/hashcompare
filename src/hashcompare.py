@@ -137,7 +137,7 @@ class Default(WorkerEntrypoint):
         if hash_from_user in hashes:
             return True
         for hash_to_check in hashes:
-            if hamming_distance(hash_from_user, hash_to_check) < 4:
+            if hamming_distance(hash_from_user, hash_to_check) <= 4:
                 return True
         return False
 
