@@ -105,10 +105,14 @@ class Default(WorkerEntrypoint):
         queries = parse_qs(url.query)
         if "hash" not in queries.keys():
             return Response('{"error": "Missing \'hash\' parameter"}', headers=self.json_header, status=400)
+        if "distance" in queries.keys():
+            distance = int(queries["distance"][0])
+        else:
+            distance = 4
         hash_from_user = queries["hash"][0]
         if len(hash_from_user) != 64:
             return Response('{"error": "\'hash\' parameter must be 64 characters long"}', headers=self.json_header, status=400)
-        result: bool = await self.compare_hashes(hash_from_user)
+        result: bool = await self.compare_hashes(hash_from_user, distance=distance)
         return Response(f'{{"result": {str(result).lower()}}}', headers=self.json_header, status=404 if not result else 200)
 
     async def hashlist(self, _: Request) -> Response:
@@ -132,12 +136,12 @@ class Default(WorkerEntrypoint):
         result: int = await self.compare_hashes_and_dimensions(hash_from_user, dimensions)
         return Response(f'{{"result": {int(result)}}}', headers=self.json_header, status=404 if not result else 200)
 
-    async def compare_hashes(self, hash_from_user: str) -> bool:
+    async def compare_hashes(self, hash_from_user: str, distance: int = 4) -> bool:
         hashes = await self.hashes()
         if hash_from_user in hashes:
             return True
         for hash_to_check in hashes:
-            if hamming_distance(hash_from_user, hash_to_check) <= 4:
+            if hamming_distance(hash_from_user, hash_to_check) <= distance:
                 return True
         return False
 
