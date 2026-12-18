@@ -196,7 +196,7 @@ class Default(WorkerEntrypoint):
     async def test_compare_hashes_and_dimensions(self, hash_from_user: str, dimensions: tuple[int, int]) -> tuple[int,dict]:
         await database.initialize_db(self.env.KV)
         if database.get_phash(hash_from_user):
-            return 10
+            return 10, {"distance": 0}
         best_score: Union[float, int] = 0
         best_data = {}
         for datum in database.hamming_phash(hash_from_user, 10):
