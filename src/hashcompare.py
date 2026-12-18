@@ -7,8 +7,11 @@ from datetime import datetime, UTC
 import base64
 from js import fetch as pyfetch
 
+import database
+
 
 class Default(WorkerEntrypoint):
+
     json_header = {"content-type": "application/json;charset=UTF-8"}
     async def fetch(self, request: Request) -> Response:
         try:
@@ -18,10 +21,14 @@ class Default(WorkerEntrypoint):
             if request.method == "GET":
                 if pathname.startswith("/hashcompare"):
                     return await self.hashcompare(request)
+                elif pathname.startswith("/hashcomparetest"):
+                    return await self.hashcomparetest(request)
                 elif pathname.startswith("/hashlist"):
                     return await self.hashlist(request)
                 elif pathname.startswith("/scamscore"):
                     return await self.scamscore(request)
+                elif pathname.startswith("/scamscoretest"):
+                    return await self.scamscoretest(request)
                 elif pathname.startswith("/scam_strings_list"):
                     return await self.scam_strings_list(request)
             if request.method == "POST":
@@ -115,6 +122,21 @@ class Default(WorkerEntrypoint):
         result: bool = await self.compare_hashes(hash_from_user, distance=distance)
         return Response(f'{{"result": {str(result).lower()}}}', headers=self.json_header, status=404 if not result else 200)
 
+    async def hashcomparetest(self, request: Request) -> Response:
+        url = urlsplit(request.url)
+        queries = parse_qs(url.query)
+        if "hash" not in queries.keys():
+            return Response('{"error": "Missing \'hash\' parameter"}', headers=self.json_header, status=400)
+        if "distance" in queries.keys():
+            distance = int(queries["distance"][0])
+        else:
+            distance = 4
+        hash_from_user = queries["hash"][0]
+        if len(hash_from_user) != 64:
+            return Response('{"error": "\'hash\' parameter must be 64 characters long"}', headers=self.json_header, status=400)
+        result: bool = await self.compare_hashestest(hash_from_user, distance=distance)
+        return Response(f'{{"result": {str(result).lower()}}}', headers=self.json_header, status=404 if not result else 200)
+
     async def hashlist(self, _: Request) -> Response:
         return Response(dumps(await self.hashes()), headers=self.json_header)
 
@@ -144,6 +166,45 @@ class Default(WorkerEntrypoint):
             if hamming_distance(hash_from_user, hash_to_check) <= distance:
                 return True
         return False
+
+    async def compare_hashestest(self, hash_from_user: str, distance: int = 4) -> bool:
+        await database.initialize_db(self.env.KV)
+        if database.get_phash(hash_from_user):
+            return True
+        if database.hamming_phash(hash_from_user, distance):
+            return True
+        return False
+
+    async def scamscoretest(self, request: Request) -> Response:
+        url = urlsplit(request.url)
+        queries = parse_qs(url.query)
+        errors: list = []
+        if "hash" not in queries.keys():
+            errors.append('Missing \'hash\' parameter')
+        if "dimensions" not in queries.keys():
+            errors.append('Missing \'dimensions\' parameter')
+        if errors:
+            return Response(f'{{"error": {errors}}}', headers=self.json_header, status=400)
+        dimensions: tuple[int,int] = (int(queries["dimensions"][0].split(',',1)[0]), int(queries["dimensions"][0].split(',',1)[1]))
+        hash_from_user = queries["hash"][0]
+        result: int = await self.test_compare_hashes_and_dimensions(hash_from_user, dimensions)
+        return Response(f'{{"result": {int(result)}}}', headers=self.json_header, status=404 if not result else 200)
+
+    async def test_compare_hashes_and_dimensions(self, hash_from_user: str, dimensions: tuple[int, int]) -> int:
+        await database.initialize_db(self.env.KV)
+        if database.get_phash(hash_from_user):
+            return 10
+        best_score: Union[float, int] = 0
+        for datum in database.hamming_phash(hash_from_user, 10):
+            dimensions_to_check: list[int] = datum["dimensions"]
+            if datum["distance"] < 4:
+                return 8
+            hit = 1 - abs(dimensions[0] / dimensions[1] - dimensions_to_check[0] / dimensions_to_check[1])
+            ham = max(10 - datum["distance"], 0)
+            score = hit * ham
+            if score > best_score:
+                best_score = score
+        return int(round(best_score))
 
     async def compare_hashes_and_dimensions(self, hash_from_user: str, dimensions: tuple[int, int]) -> int:
         hashes = await self.hashes()
