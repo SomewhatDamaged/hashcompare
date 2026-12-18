@@ -210,7 +210,7 @@ class Default(WorkerEntrypoint):
         for datum in database.hamming_phash(hash_from_user, 10):
             dimensions_to_check: list[int] = datum["dimensions"]
             if datum["distance"] < 4:
-                return 8, {"distance": datum["distance"]}
+                return 8, {"distance": datum["distance"], "dimensions": [datum["dimensions"][0], datum["dimensions"][1]]}
             hit = 1 - abs(dimensions[0] / dimensions[1] - dimensions_to_check[0] / dimensions_to_check[1])
             ham = max(10 - datum["distance"], 0)
             score = hit * ham
