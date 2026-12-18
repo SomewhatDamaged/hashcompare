@@ -1,9 +1,8 @@
 from workers import Response, Request
 from typing import Union
-from json import load, loads
+from json import loads
 
-with open("json_header.json") as f:
-    json_header = load(f)
+json_header = {"content-type": "application/json;charset=UTF-8"}
 
 async def authenticate(env, request: Request, endpoint_name: str) -> Union[Response, str]:
     headers = dict(request.headers)

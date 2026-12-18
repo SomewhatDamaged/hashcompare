@@ -1,10 +1,8 @@
 from urllib.parse import urlsplit, parse_qs
 from workers import Response, Request
-from json import load
 import database
 
-with open("json_header.json") as f:
-    json_header = load(f)
+json_header = {"content-type": "application/json;charset=UTF-8"}
 
 async def hashcompare(_, request: Request) -> Response:
     url = urlsplit(request.url)

@@ -1,10 +1,8 @@
 from workers import Response, Request, fetch
 from post_special_functions import authenticate
-from json import load
 from datetime import datetime, timezone
 
-with open("json_header.json") as f:
-    json_header = load(f)
+json_header = {"content-type": "application/json;charset=UTF-8"}
 
 async def report(env, request: Request) -> Response:
     headers = dict(request.headers)

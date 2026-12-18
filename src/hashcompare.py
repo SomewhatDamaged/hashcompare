@@ -10,8 +10,7 @@ from get_scamscore import scamscore
 
 import database
 
-with open("json_header.json") as f:
-    json_header = load(f)
+json_header = {"content-type": "application/json;charset=UTF-8"}
 
 class Default(WorkerEntrypoint):
 
