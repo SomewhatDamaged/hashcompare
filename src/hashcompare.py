@@ -134,8 +134,8 @@ class Default(WorkerEntrypoint):
         hash_from_user = queries["hash"][0]
         if len(hash_from_user) != 64:
             return Response('{"error": "\'hash\' parameter must be 64 characters long"}', headers=self.json_header, status=400)
-        result: bool = await self.compare_hashestest(hash_from_user, distance=distance)
-        return Response(f'{{"result": {str(result).lower()}}}', headers=self.json_header, status=404 if not result else 200)
+        result, result_distance = await self.compare_hashestest(hash_from_user, distance=distance)
+        return Response(f'{{"result": {str(result).lower()}, "distance": {result_distance}}}', headers=self.json_header, status=404 if not result else 200)
 
     async def hashlist(self, _: Request) -> Response:
         return Response(dumps(await self.hashes()), headers=self.json_header)
@@ -167,13 +167,18 @@ class Default(WorkerEntrypoint):
                 return True
         return False
 
-    async def compare_hashestest(self, hash_from_user: str, distance: int = 4) -> bool:
+    async def compare_hashestest(self, hash_from_user: str, distance: int = 4) -> tuple[bool, int]:
         await database.initialize_db(self.env.KV)
         if database.get_phash(hash_from_user):
-            return True
+            return True, 0
+        data = database.hamming_phash(hash_from_user, distance)
+        shortest_distance = distance + 1
+        for datum in data:
+            if datum["distance"] < shortest_distance:
+                shortest_distance = datum["distance"]
         if database.hamming_phash(hash_from_user, distance):
-            return True
-        return False
+            return True, shortest_distance
+        return False, -1
 
     async def scamscoretest(self, request: Request) -> Response:
         url = urlsplit(request.url)
@@ -188,10 +193,7 @@ class Default(WorkerEntrypoint):
         dimensions: tuple[int,int] = (int(queries["dimensions"][0].split(',',1)[0]), int(queries["dimensions"][0].split(',',1)[1]))
         hash_from_user = queries["hash"][0]
         result, data = await self.test_compare_hashes_and_dimensions(hash_from_user, dimensions)
-        headers = self.json_header
-        headers["distance"] = str(data["distance"])
-        headers["score"] = str(result)
-        return Response(f'{{"result": {int(result)}}}', headers=headers, status=404 if not result else 200)
+        return Response(f'{{"result": {int(result)}, "distance": {data["distance"]}}}', headers=self.json_header, status=404 if not result else 200)
 
     async def test_compare_hashes_and_dimensions(self, hash_from_user: str, dimensions: tuple[int, int]) -> tuple[int,dict]:
         await database.initialize_db(self.env.KV)
