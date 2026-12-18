@@ -39,9 +39,6 @@ async def initialize_db(kv):
             return
 
         new_conn = build_db(json.loads(raw_json))
-        if CONN is not None:
-            CONN.close()
-
         CONN = new_conn
         CURRENT_TS = latest_ts
 
@@ -49,7 +46,8 @@ def hamming_phash(phash, distance) -> list:
     global CONN
     if CONN is None:
         return []
-    database = CONN.cursor()
+    conn = CONN
+    database = conn.cursor()
     database.execute(
         "SELECT * FROM hashes WHERE HAMMING(phash,?,?)",
         (phash, distance)
@@ -67,7 +65,8 @@ def get_phash(phash) -> dict|None:
     global CONN
     if CONN is None:
         return {}
-    database = CONN.cursor()
+    conn = CONN
+    database = conn.cursor()
     database.execute(
         "SELECT * FROM hashes WHERE phash=?",
         (phash,)
@@ -81,7 +80,8 @@ def get_all_phashes() -> list:
     global CONN
     if CONN is None:
         return []
-    database = CONN.cursor()
+    conn = CONN
+    database = conn.cursor()
     database.execute(
         "SELECT phash FROM hashes"
     )
