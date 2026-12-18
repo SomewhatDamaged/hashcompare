@@ -59,7 +59,7 @@ def hamming_phash(phash, distance) -> list:
         return []
     output = []
     for datum in data:
-        temp = {"phash": datum[0], "distance": calculate_distance(phash, datum[0])}
+        temp = {"phash": datum[0], "dimensions": [datum[1], datum[2]], "distance": calculate_distance(phash, datum[0])}
         output.append(temp)
     return output
 
