@@ -143,6 +143,7 @@ class Default(WorkerEntrypoint):
         return Response(dumps(await self.hashes()), headers=self.json_header)
 
     async def hashlisttest(self, _: Request) -> Response:
+        await database.initialize_db(self.env.KV)
         hashes = database.get_all_phashes()
         return Response(dumps(hashes), headers=self.json_header)
 
