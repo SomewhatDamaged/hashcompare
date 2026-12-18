@@ -193,14 +193,14 @@ class Default(WorkerEntrypoint):
         dimensions: tuple[int,int] = (int(queries["dimensions"][0].split(',',1)[0]), int(queries["dimensions"][0].split(',',1)[1]))
         hash_from_user = queries["hash"][0]
         result, data = await self.test_compare_hashes_and_dimensions(hash_from_user, dimensions)
-        return Response(f'{{"result": {int(result)}, "distance": {data["distance"]}}}', headers=self.json_header, status=404 if not result else 200)
+        return Response(f'{{"result": {int(result)}, "distance": {data["distance"]}, "dimensions": [{data["dimensions"][0]},{data["dimensions"][1]}]}}', headers=self.json_header, status=404 if not result else 200)
 
     async def test_compare_hashes_and_dimensions(self, hash_from_user: str, dimensions: tuple[int, int]) -> tuple[int,dict]:
         await database.initialize_db(self.env.KV)
         if database.get_phash(hash_from_user):
             return 10, {"distance": 0}
         best_score: Union[float, int] = 0
-        best_data = {}
+        best_data = {"distance": -1, "dimensions": [-1, -1]}
         for datum in database.hamming_phash(hash_from_user, 10):
             dimensions_to_check: list[int] = datum["dimensions"]
             if datum["distance"] < 4:
