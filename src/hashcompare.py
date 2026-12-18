@@ -187,14 +187,18 @@ class Default(WorkerEntrypoint):
             return Response(f'{{"error": {errors}}}', headers=self.json_header, status=400)
         dimensions: tuple[int,int] = (int(queries["dimensions"][0].split(',',1)[0]), int(queries["dimensions"][0].split(',',1)[1]))
         hash_from_user = queries["hash"][0]
-        result: int = await self.test_compare_hashes_and_dimensions(hash_from_user, dimensions)
-        return Response(f'{{"result": {int(result)}}}', headers=self.json_header, status=404 if not result else 200)
+        result, data = await self.test_compare_hashes_and_dimensions(hash_from_user, dimensions)
+        headers = self.json_header
+        headers["distance"] = str(data["distance"])
+        headers["score"] = str(result)
+        return Response(f'{{"result": {int(result)}}}', headers=headers, status=404 if not result else 200)
 
-    async def test_compare_hashes_and_dimensions(self, hash_from_user: str, dimensions: tuple[int, int]) -> int:
+    async def test_compare_hashes_and_dimensions(self, hash_from_user: str, dimensions: tuple[int, int]) -> tuple[int,dict]:
         await database.initialize_db(self.env.KV)
         if database.get_phash(hash_from_user):
             return 10
         best_score: Union[float, int] = 0
+        best_data = {}
         for datum in database.hamming_phash(hash_from_user, 10):
             dimensions_to_check: list[int] = datum["dimensions"]
             if datum["distance"] < 4:
@@ -204,7 +208,8 @@ class Default(WorkerEntrypoint):
             score = hit * ham
             if score > best_score:
                 best_score = score
-        return int(round(best_score))
+                best_data = datum
+        return int(round(best_score)), best_data
 
     async def compare_hashes_and_dimensions(self, hash_from_user: str, dimensions: tuple[int, int]) -> int:
         hashes = await self.hashes()
