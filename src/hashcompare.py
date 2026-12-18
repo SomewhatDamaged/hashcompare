@@ -25,6 +25,8 @@ class Default(WorkerEntrypoint):
                     return await self.hashcomparetest(request)
                 elif pathname.startswith("/hashlist"):
                     return await self.hashlist(request)
+                elif pathname.startswith("/testhashlist"):
+                    return await self.hashlisttest(request)
                 elif pathname.startswith("/scamscore"):
                     return await self.scamscore(request)
                 elif pathname.startswith("/testscamscore"):
@@ -139,6 +141,10 @@ class Default(WorkerEntrypoint):
 
     async def hashlist(self, _: Request) -> Response:
         return Response(dumps(await self.hashes()), headers=self.json_header)
+
+    async def hashlisttest(self, _: Request) -> Response:
+        hashes = database.get_all_phashes()
+        return Response(dumps(hashes), headers=self.json_header)
 
     async def scam_strings_list(self, _: Request) -> Response:
         return Response(dumps(await self.scam_strings()), headers=self.json_header)
