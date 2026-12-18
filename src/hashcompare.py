@@ -21,13 +21,13 @@ class Default(WorkerEntrypoint):
             if request.method == "GET":
                 if pathname.startswith("/hashcompare"):
                     return await self.hashcompare(request)
-                elif pathname.startswith("/hashcomparetest"):
+                elif pathname.startswith("/testhashcompare"):
                     return await self.hashcomparetest(request)
                 elif pathname.startswith("/hashlist"):
                     return await self.hashlist(request)
                 elif pathname.startswith("/scamscore"):
                     return await self.scamscore(request)
-                elif pathname.startswith("/scamscoretest"):
+                elif pathname.startswith("/testscamscore"):
                     return await self.scamscoretest(request)
                 elif pathname.startswith("/scam_strings_list"):
                     return await self.scam_strings_list(request)
