@@ -86,7 +86,7 @@ def get_all_phashes() -> list:
         "SELECT phash FROM hashes"
     )
     data = database.fetchall()
-    return list(data)
+    return data
 
 
 def hamming(s1: str, s2: str, distance: int = 4):
