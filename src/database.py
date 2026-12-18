@@ -11,9 +11,15 @@ def now_rfc3339() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 def build_db(records) -> sqlite3.Connection:
-    conn = sqlite3.connect(':memory:')
+    conn = sqlite3.connect(':memory:', check_same_thread=False)
     conn.create_function("HAMMING", 3, hamming)
-    conn.execute('''CREATE TABLE IF NOT EXISTS hashes (phash STRING(64,64) PRIMARY KEY, x INTEGER, y INTEGER)''')
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS hashes (
+            phash STRING PRIMARY KEY CHECK (length(phash) = 64),
+            x INTEGER,
+            y INTEGER
+        ) WITHOUT ROWID
+    ''')
     conn.executemany(
         """INSERT INTO hashes VALUES (?, ?, ?)""",
         [(r["phash"], r["dimensions"][0], r["dimensions"][1]) for r in records]
@@ -37,8 +43,8 @@ async def initialize_db(kv):
         raw_json = await kv.get("phashes_and_dimensions", type="text")
         if not raw_json:
             return
-
-        new_conn = build_db(json.loads(raw_json))
+        clean_json = json.loads(raw_json)
+        new_conn = build_db(clean_json)
         CONN = new_conn
         CURRENT_TS = latest_ts
 
@@ -93,5 +99,6 @@ def hamming(s1: str, s2: str, distance: int = 4):
     return calculate_distance(s1, s2) <= distance
 
 def calculate_distance(s1: str, s2: str):
-    assert len(s1) == len(s2)
-    return bin(int(s1, 16) ^ int(s2, 16)).count("1")
+    if len(s1) != 64 or len(s2) != 64:
+        raise ValueError(f"Expected 64-char hex strings, got {len(s1)} and {len(s2)}")
+    return (int(s1, 16) ^ int(s2, 16)).bit_count()
