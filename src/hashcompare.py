@@ -42,7 +42,7 @@ class Default(WorkerEntrypoint):
         await database.initialize_db(self.env.KV)
 
     async def hashlist(self, _: Request) -> Response:
-        hashes = [hash for hash[0] in database.get_all_phashes()]
+        hashes = [hash[0] for hash in database.get_all_phashes()]
         return Response(dumps(hashes), headers=json_header)
 
     async def scam_strings_list(self, _: Request) -> Response:
