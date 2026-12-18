@@ -66,7 +66,7 @@ def hamming_phash(phash, distance) -> list:
 def get_phash(phash) -> dict|None:
     global CONN
     if CONN is None:
-        return None
+        return {}
     database = CONN.cursor()
     database.execute(
         "SELECT * FROM hashes WHERE phash=?",
@@ -74,8 +74,20 @@ def get_phash(phash) -> dict|None:
     )
     data = database.fetchone()
     if not data:
-        return None
+        return {}
     return {"phash": data[0], "x": data[1], "y": data[2]}
+
+def get_all_phashes() -> list:
+    global CONN
+    if CONN is None:
+        return []
+    database = CONN.cursor()
+    database.execute(
+        "SELECT phash FROM hashes"
+    )
+    data = database.fetchall()
+    return list(data)
+
 
 def hamming(s1: str, s2: str, distance: int = 4):
     return calculate_distance(s1, s2) <= distance
