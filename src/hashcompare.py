@@ -27,7 +27,7 @@ class Default(WorkerEntrypoint):
                 elif pathname.startswith("/hashlist"):
                     return await self.hashlist(request)
                 elif pathname.startswith("/scamscore"):
-                    return await scamscore(request)
+                    return await scamscore(self.env, request)
                 elif pathname.startswith("/scam_strings_list"):
                     return await self.scam_strings_list(request)
             if request.method == "POST":
